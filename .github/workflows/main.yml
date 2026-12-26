@@ -36,22 +36,18 @@ jobs:
               echo "Unzipping $ZIP_FILE..."
               unzip -o "$ZIP_FILE" -d /tmp/ib_build
             else
-              echo "No ZIP found; copying repo files..."
               cp -r . /tmp/ib_build/
             fi
           fi
 
           APP_GRADLE=$(find /tmp/ib_build -maxdepth 5 -path "*/app/build.gradle.kts" | head -n 1)
-          if [ -z "$APP_GRADLE" ]; then
-            echo "ERROR: app/build.gradle.kts not found!"
-            ls -la /tmp/ib_build
-            exit 1
-          fi
-
           PROJECT_DIR=$(dirname "$(dirname "$APP_GRADLE")")
-          echo "Building inside: $PROJECT_DIR"
-          ls -la "$PROJECT_DIR"
           cd "$PROJECT_DIR"
+
+          # Fix 2 Kotlin method/property names automatically
+          IME_FILE="app/src/main/java/com/infinitestudiobd/infiniteboard/InfiniteBoardIME.kt"
+          sed -i 's/singleLine = true/isSingleLine = true/g' "$IME_FILE"
+          sed -i 's/AvroConverter\.toBangla(/AvroConverter.convert(/g' "$IME_FILE"
 
           gradle :app:assembleDebug --no-daemon --stacktrace
           echo "APK_PATH=$(realpath app/build/outputs/apk/debug/app-debug.apk)" >> "$GITHUB_ENV"
